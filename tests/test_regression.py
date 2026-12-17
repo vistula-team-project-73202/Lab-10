@@ -4,7 +4,7 @@ import joblib
 import numpy as np
 
 # Your Lab 8 model accuracy. Stand-in value for now: UPDATE after you finish Lab 8.
-LAB8_ACCURACY = 1.5
+LAB8_ACCURACY = 0.977
 THRESHOLD = LAB8_ACCURACY - 0.02
 
 
