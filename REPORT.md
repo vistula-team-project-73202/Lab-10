@@ -1,3 +1,45 @@
+# Lab 10: Deployment and MLOps
+
+**Note:** Labs 8 and 9 were not completed when this lab was done, so a stand-in
+model is used. The regression threshold is the stand-in accuracy 0.977 minus 0.02
+= 0.957. The Lab 9 comparison is pending.
+
+## Model artifact and schema
+
+- Artifact: `model/model.joblib`, a scikit-learn MLP (one hidden layer of 128
+  units) trained on MNIST. Test accuracy 0.9775, accuracy on the fixed 1000
+  images 0.9770.
+- Input: JSON `{"image": [[...28 rows of 28 floats...]]}`, grayscale, float32,
+  values in [0, 1]. Invalid shape or range returns HTTP 400 with a clear message.
+- Output: `prediction` (digit 0 to 9), `confidence`, `probabilities` (10 values
+  summing to 1) and `latency_ms`.
+
+## Drift demonstration
+
+Feature: mean pixel value of each image. Reference: 5000 training images.
+Window: the latest 300 requests.
+
+| Run | KS statistic | KS p-value | PSI | Result |
+|---|---|---|---|---|
+| Normal | 0.0482 | 0.511 | 0.0213 | No drift |
+| Shifted (+0.3 brightness) | 1.0000 | 9.88e-324 | 25.15 | DRIFT ALERT |
+
+The alert is recorded in `logs/alerts.jsonl`. Limitation: only mean brightness is
+monitored, so a drift that leaves it unchanged (for example rotation) would be
+missed.
+
+## CI evidence
+
+Runs #1, #2 and #4 passed. Run #3 failed on purpose: the threshold was set to an
+unreachable value and the regression test failed with
+`assert 0.977 >= 1.48`. Run #4 restored the threshold and passed.
+
+
+
+
+
+
+
 ## Retraining trigger policy
 
 Retraining is triggered when either condition holds:
@@ -54,3 +96,4 @@ overhead, which is why p99 grows from 57 ms to 190 ms between 50 and 100 users.
 per-image inference is well below the c=1 online p50 of 1 ms, because the online
 path adds HTTP handling, JSON parsing of 784 numbers, input validation, and a log
 write per request.
+
